@@ -701,12 +701,21 @@
 .chart-stage__canvas {
   width: 100%;
   height: var(--chart-height);
+  overflow: hidden;
 }
 
 .chart-stage__xaxis {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
   padding-top: 0.2rem;
+}
+
+.chart-stage__scroll-hint {
+  font-size: 0.6875rem;
+  color: var(--text-muted);
 }
 
 .chart-stage__foot {
@@ -1028,6 +1037,7 @@
   width: 100%;
   height: 104px;
   margin-top: 0.35rem;
+  overflow: hidden;
 }
 
 .navigator__axis {
@@ -1145,6 +1155,7 @@
 .distribution__canvas {
   width: 100%;
   height: 318px;
+  overflow: hidden;
 }
 
 .panel__caption {

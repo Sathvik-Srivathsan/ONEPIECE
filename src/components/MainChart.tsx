@@ -100,7 +100,12 @@ export function MainChart({
 
     zoomRef.current = zoom.pct;
     setPct(zoom.pct);
-    chart.setOption({ dataZoom: [{ start: zoom.pct[0], end: zoom.pct[1] }] });
+    chart.setOption({
+      dataZoom: [
+        { start: zoom.pct[0], end: zoom.pct[1] },
+        { start: zoom.pct[0], end: zoom.pct[1] },
+      ],
+    });
     syncLabelInterval(zoom.pct, widthRef.current);
   }, [zoom, syncLabelInterval]);
 
@@ -146,7 +151,12 @@ export function MainChart({
 
       zoomRef.current = clamped;
       setPct(clamped);
-      chart?.setOption({ dataZoom: [{ start: clamped[0], end: clamped[1] }] });
+      chart?.setOption({
+        dataZoom: [
+          { start: clamped[0], end: clamped[1] },
+          { start: clamped[0], end: clamped[1] },
+        ],
+      });
       syncLabelInterval(clamped, widthRef.current);
       onZoomRef.current(clamped);
     },
@@ -231,6 +241,9 @@ export function MainChart({
       </div>
 
       <div className="chart-stage__xaxis">
+        <span className="chart-stage__scroll-hint">
+          Scrollbar · drag to pan the visible episodes
+        </span>
         <span className="axis-caption">Episode number</span>
       </div>
 

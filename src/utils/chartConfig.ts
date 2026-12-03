@@ -1,0 +1,445 @@
+import type { EChartsOption } from 'echarts';
+import type { YScale } from '../types/episode';
+import { formatInt, formatPercent } from './format';
+
+export const palette = {
+  bgPrimary: '#10171B',
+  bgSecondary: '#172329',
+  bgElevated: '#203039',
+  accent: '#27B8A4',
+  accentSoft: '#75D6C6',
+  gold: '#D7AA62',
+  coral: '#E17B73',
+  textPrimary: '#F3F1E9',
+  textSecondary: '#A2B0B5',
+  textMuted: '#71838A',
+  border: '#293A40',
+  grid: '#223238',
+  axis: '#35474E',
+};
+
+export const MONO_FONT =
+  "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+
+export const SANS_FONT =
+  "'Inter', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+
+export function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+export function visibleEpisodeCount(pct: [number, number], total: number): number {
+  if (total <= 1) return Math.max(total, 1);
+  const startIndex = Math.round((clamp(pct[0], 0, 100) / 100) * (total - 1));
+  const endIndex = Math.round((clamp(pct[1], 0, 100) / 100) * (total - 1));
+  return Math.max(1, endIndex - startIndex + 1);
+}
+
+export function labelIntervalFor(visible: number): number {
+  if (visible > 800) return 100;
+  if (visible > 600) return 75;
+  if (visible > 300) return 50;
+  if (visible > 100) return 15;
+  if (visible > 30) return 5;
+  return 0;
+}
+
+export function computeLabelInterval(visible: number, width: number): number {
+  const base = labelIntervalFor(visible);
+  if (!Number.isFinite(width) || width <= 0) return base;
+
+  const maxLabels = Math.max(2, Math.floor(width / 58));
+  const spacing = Math.max(0, Math.ceil(visible / maxLabels) - 1);
+  return Math.max(base, spacing);
+}
+
+export function percentToEpisodes(
+  pct: [number, number],
+  categories: number[],
+): [number, number] {
+  if (categories.length === 0) return [0, 0];
+  const last = categories.length - 1;
+  const startIndex = clamp(Math.round((pct[0] / 100) * last), 0, last);
+  const endIndex = clamp(Math.round((pct[1] / 100) * last), 0, last);
+  return [categories[startIndex], categories[endIndex]];
+}
+
+export function episodesToPercent(
+  startEpisode: number,
+  endEpisode: number,
+  episodeMin: number,
+  episodeMax: number,
+): [number, number] {
+  if (episodeMax <= episodeMin) return [0, 100];
+  const span = episodeMax - episodeMin;
+  return [
+    clamp(((startEpisode - episodeMin) / span) * 100, 0, 100),
+    clamp(((endEpisode - episodeMin) / span) * 100, 0, 100),
+  ];
+}
+
+function tooltipCard(options: {
+  eyebrow: string;
+  heading: string;
+  value: string;
+  unit: string;
+  footnote?: string;
+}): string {
+  const footnote = options.footnote
+    ? `<span class="chart-tooltip__footnote">${options.footnote}</span>`
+    : '';
+
+  return `
+    <div class="chart-tooltip__card">
+      <span class="chart-tooltip__eyebrow">${options.eyebrow}</span>
+      <span class="chart-tooltip__heading">${options.heading}</span>
+      <span class="chart-tooltip__rule" aria-hidden="true"></span>
+      <span class="chart-tooltip__metric"><strong>${options.value}</strong><span>${options.unit}</span></span>
+      ${footnote}
+    </div>
+  `;
+}
+
+export interface MainChartInput {
+  categories: number[];
+  values: (number | null)[];
+  globalMax: number;
+  yScale: YScale;
+  zoomPct: [number, number];
+  labelInterval: number;
+  reduceMotion: boolean;
+}
+
+export function buildMainChartOption(input: MainChartInput): EChartsOption {
+  const { categories, values, globalMax, yScale, zoomPct, labelInterval, reduceMotion } = input;
+
+  return {
+    animation: !reduceMotion,
+    animationDuration: 650,
+    animationEasing: 'cubicOut',
+    backgroundColor: 'transparent',
+    textStyle: { fontFamily: SANS_FONT },
+    grid: { left: 54, right: 18, top: 24, bottom: 26, containLabel: false },
+    tooltip: {
+      trigger: 'axis',
+      confine: true,
+      backgroundColor: 'transparent',
+      borderWidth: 0,
+      padding: 0,
+      className: 'chart-tooltip',
+      extraCssText: 'box-shadow: none; border-radius: 0;',
+      axisPointer: {
+        type: 'shadow',
+        shadowStyle: { color: 'rgba(39, 184, 164, 0.08)' },
+      },
+      formatter: (params: any) => {
+        const item = Array.isArray(params) ? params[0] : params;
+        if (!item) return '';
+        if (item.value === null || item.value === undefined) return '';
+
+        const chapters = Number(item.value);
+        const episode = Number(item.name);
+        if (!Number.isFinite(chapters) || !Number.isFinite(episode)) return '';
+
+        return tooltipCard({
+          eyebrow: 'Episode',
+          heading: formatInt(episode),
+          value: formatInt(chapters),
+          unit: chapters === 1 ? 'chapter adapted' : 'chapters adapted',
+        });
+      },
+    },
+    xAxis: {
+      type: 'category',
+      data: categories,
+      boundaryGap: true,
+      axisLine: { lineStyle: { color: palette.axis } },
+      axisTick: { show: false },
+      axisLabel: {
+        color: palette.textMuted,
+        fontFamily: MONO_FONT,
+        fontSize: 10,
+        interval: labelInterval,
+        margin: 14,
+        hideOverlap: true,
+      },
+      axisPointer: {
+        lineStyle: { color: 'transparent' },
+        label: {
+          backgroundColor: palette.bgElevated,
+          borderColor: palette.border,
+          borderWidth: 1,
+          padding: [5, 8],
+          color: palette.textPrimary,
+          fontFamily: MONO_FONT,
+          fontSize: 10,
+          formatter: (params: any) => `EP ${formatInt(Number(params.value))}`,
+        },
+      },
+    },
+    yAxis: {
+      type: 'value',
+      min: 0,
+      max: yScale === 'zero' ? globalMax : undefined,
+      splitNumber: 5,
+      minInterval: 1,
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: {
+        color: palette.textMuted,
+        fontFamily: MONO_FONT,
+        fontSize: 10,
+        margin: 12,
+      },
+      splitLine: { lineStyle: { color: palette.grid, width: 1 } },
+    },
+    dataZoom: [
+      {
+        type: 'inside',
+        xAxisIndex: 0,
+        start: zoomPct[0],
+        end: zoomPct[1],
+        filterMode: 'filter',
+        zoomOnMouseWheel: true,
+        moveOnMouseMove: true,
+        moveOnMouseWheel: false,
+        preventDefaultMouseMove: false,
+      },
+    ],
+    series: [
+      {
+        name: 'Chapters adapted',
+        type: 'bar',
+        data: values,
+        barWidth: '84%',
+        itemStyle: { color: palette.accent },
+        emphasis: { itemStyle: { color: palette.gold } },
+        blur: { itemStyle: { opacity: 0.35 } },
+        animationDuration: 600,
+        animationDelay: (index: number) => (reduceMotion ? 0 : Math.min(index * 0.4, 220)),
+      },
+    ],
+  };
+}
+
+export interface NavigatorInput {
+  categories: number[];
+  values: (number | null)[];
+  globalMax: number;
+  zoomPct: [number, number];
+}
+
+export function buildNavigatorOption(input: NavigatorInput): EChartsOption {
+  const { categories, values, globalMax, zoomPct } = input;
+
+  return {
+    animation: false,
+    backgroundColor: 'transparent',
+    grid: { left: 0, right: 0, top: 4, bottom: 44, containLabel: false },
+    xAxis: {
+      type: 'category',
+      data: categories,
+      boundaryGap: true,
+      show: false,
+    },
+    yAxis: { type: 'value', show: false, min: 0, max: globalMax },
+    dataZoom: [
+      {
+        type: 'slider',
+        xAxisIndex: 0,
+        start: zoomPct[0],
+        end: zoomPct[1],
+        height: 32,
+        bottom: 6,
+        filterMode: 'none',
+        showDetail: false,
+        showDataShadow: false,
+        brushSelect: false,
+        borderColor: 'transparent',
+        backgroundColor: 'rgba(32, 48, 57, 0.55)',
+        fillerColor: 'rgba(39, 184, 164, 0.14)',
+        handleSize: '95%',
+        handleStyle: {
+          color: palette.gold,
+          borderColor: palette.gold,
+          borderWidth: 1,
+        },
+        moveHandleStyle: { color: palette.textMuted, opacity: 0.5 },
+        dataBackground: {
+          lineStyle: { color: 'rgba(39, 184, 164, 0.25)', width: 1 },
+          areaStyle: { color: 'rgba(39, 184, 164, 0.08)' },
+        },
+        selectedDataBackground: {
+          lineStyle: { color: palette.accent, width: 1 },
+          areaStyle: { color: 'rgba(39, 184, 164, 0.16)' },
+        },
+      },
+    ],
+    series: [
+      {
+        type: 'bar',
+        data: values,
+        barWidth: '96%',
+        silent: true,
+        clip: true,
+        emphasis: { disabled: true },
+        animation: false,
+        itemStyle: { color: 'rgba(117, 214, 198, 0.45)' },
+      },
+    ],
+  };
+}
+
+export interface FeatureChartInput {
+  categories: number[];
+  values: (number | null)[];
+  globalMax: number;
+  reduceMotion: boolean;
+}
+
+export function buildFeatureChartOption(input: FeatureChartInput): EChartsOption {
+  const { categories, values, globalMax, reduceMotion } = input;
+
+  return {
+    animation: !reduceMotion,
+    animationDuration: 700,
+    animationEasing: 'cubicOut',
+    backgroundColor: 'transparent',
+    grid: { left: 0, right: 0, top: 8, bottom: 8, containLabel: false },
+    tooltip: {
+      trigger: 'axis',
+      confine: true,
+      backgroundColor: 'transparent',
+      borderWidth: 0,
+      padding: 0,
+      className: 'chart-tooltip',
+      extraCssText: 'box-shadow: none; border-radius: 0;',
+      axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(39, 184, 164, 0.1)' } },
+      formatter: (params: any) => {
+        const item = Array.isArray(params) ? params[0] : params;
+        if (!item || item.value === null || item.value === undefined) return '';
+
+        const chapters = Number(item.value);
+        const episode = Number(item.name);
+        if (!Number.isFinite(chapters) || !Number.isFinite(episode)) return '';
+
+        return tooltipCard({
+          eyebrow: 'Episode',
+          heading: formatInt(episode),
+          value: formatInt(chapters),
+          unit: chapters === 1 ? 'chapter adapted' : 'chapters adapted',
+        });
+      },
+    },
+    xAxis: {
+      type: 'category',
+      data: categories,
+      boundaryGap: true,
+      show: false,
+    },
+    yAxis: {
+      type: 'value',
+      show: false,
+      min: 0,
+      max: globalMax,
+      splitNumber: 3,
+    },
+    series: [
+      {
+        type: 'bar',
+        data: values,
+        barWidth: '88%',
+        itemStyle: { color: palette.accent },
+        emphasis: { itemStyle: { color: palette.gold } },
+        animationDuration: 640,
+      },
+    ],
+  };
+}
+
+export interface DistributionInput {
+  bins: { label: string; count: number; min: number; max: number | null }[];
+  total: number;
+  reduceMotion: boolean;
+}
+
+export function buildDistributionOption(input: DistributionInput): EChartsOption {
+  const { bins, total, reduceMotion } = input;
+
+  const rangeLabel = (index: number): string => {
+    const bin = bins[index];
+    if (!bin) return '';
+    if (bin.max === null) return `${formatInt(bin.min)}+ chapters`;
+    if (bin.min === bin.max) return `${formatInt(bin.min)} ${bin.min === 1 ? 'chapter' : 'chapters'}`;
+    return `${formatInt(bin.min)}–${formatInt(bin.max)} chapters`;
+  };
+
+  return {
+    animation: !reduceMotion,
+    animationDuration: 520,
+    animationEasing: 'cubicOut',
+    backgroundColor: 'transparent',
+    textStyle: { fontFamily: SANS_FONT },
+    grid: { left: 10, right: 14, top: 26, bottom: 10, containLabel: true },
+    tooltip: {
+      trigger: 'item',
+      confine: true,
+      backgroundColor: 'transparent',
+      borderWidth: 0,
+      padding: 0,
+      className: 'chart-tooltip',
+      extraCssText: 'box-shadow: none; border-radius: 0;',
+      formatter: (params: any) => {
+        const index = Number(params.dataIndex);
+        const bin = bins[index];
+        if (!bin) return '';
+
+        return tooltipCard({
+          eyebrow: rangeLabel(index),
+          heading: `${formatInt(bin.count)} ${bin.count === 1 ? 'episode' : 'episodes'}`,
+          value: formatPercent(total > 0 ? bin.count / total : 0),
+          unit: 'of validated episodes',
+        });
+      },
+    },
+    xAxis: {
+      type: 'category',
+      data: bins.map((bin) => bin.label),
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: palette.axis } },
+      axisLabel: {
+        color: palette.textMuted,
+        fontFamily: MONO_FONT,
+        fontSize: 10,
+        interval: 0,
+        margin: 12,
+        hideOverlap: false,
+      },
+    },
+    yAxis: {
+      type: 'value',
+      min: 0,
+      minInterval: 1,
+      splitNumber: 4,
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: {
+        color: palette.textMuted,
+        fontFamily: MONO_FONT,
+        fontSize: 10,
+        margin: 10,
+      },
+      splitLine: { lineStyle: { color: palette.grid, width: 1 } },
+    },
+    series: [
+      {
+        name: 'Episodes',
+        type: 'bar',
+        data: bins.map((bin) => bin.count),
+        barWidth: '56%',
+        itemStyle: { color: palette.accent },
+        emphasis: { itemStyle: { color: palette.gold } },
+      },
+    ],
+  };
+}

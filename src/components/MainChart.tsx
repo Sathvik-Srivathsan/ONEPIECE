@@ -8,7 +8,7 @@ import {
   percentToEpisodes,
   visibleEpisodeCount,
 } from '../utils/chartConfig';
-import { formatInt } from '../utils/format';
+import { formatEquivalent, formatInt } from '../utils/format';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { ChartToolbar } from './ChartToolbar';
 
@@ -213,7 +213,7 @@ export function MainChart({
   return (
     <div className="chart-stage">
       <div className="chart-stage__head">
-        <span className="axis-caption">Chapters adapted</span>
+        <span className="axis-caption">Chapter equivalents</span>
         <span className="chart-stage__chip">
           {mode === 'range' ? 'Focused range' : 'Full series'}
         </span>
@@ -223,7 +223,7 @@ export function MainChart({
         className="chart-stage__canvas"
         ref={wrapRef}
         role="group"
-        aria-label={`Bar chart of manga chapters adapted per anime episode, currently showing episodes ${startEpisode} to ${endEpisode}. The same values are listed in the episode data explorer.`}
+        aria-label={`Bar chart of manga chapter-equivalents per anime episode, currently showing episodes ${startEpisode} to ${endEpisode}. The same values and their chapter numbers are listed in the episode data explorer.`}
       >
         <ReactECharts
           ref={chartRef}
@@ -265,7 +265,7 @@ export function MainChart({
             /
           </span>
           <span>
-            peak <strong>{formatInt(peak)}</strong>
+            peak <strong>{formatEquivalent(peak)}</strong>
           </span>
           {visible < episodeCount ? (
             <>

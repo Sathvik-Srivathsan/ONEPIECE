@@ -32,8 +32,8 @@ export function ResearchPage() {
                 <h2 className="research-item__title">What an adaptation rate actually tells you</h2>
                 <p className="research-item__body">
                   An episode adapting one chapter and an episode adapting four are doing different
-                  things. This investigation will set out how to read a chapter count without
-                  treating it as a score.
+                  things. This investigation will set out how to read a chapter-equivalent score
+                  without treating it as a rating.
                 </p>
               </div>
               <span className="research-item__status">Planned</span>

@@ -1329,15 +1329,19 @@
 }
 
 .episode-table th:nth-child(1) {
-  width: 34%;
+  width: 15%;
 }
 
 .episode-table th:nth-child(2) {
-  width: 26%;
+  width: 20%;
 }
 
 .episode-table th:nth-child(3) {
-  width: 40%;
+  width: 46%;
+}
+
+.episode-table th:nth-child(4) {
+  width: 19%;
 }
 
 .episode-table th {
@@ -1429,6 +1433,11 @@
 
 .episode-table .cell-chapters {
   color: var(--text-primary);
+}
+
+.episode-table .cell-chapter-list {
+  color: var(--text-secondary);
+  font-size: 0.6875rem;
 }
 
 .episode-table .cell-flag {

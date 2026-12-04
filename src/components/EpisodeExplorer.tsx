@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { EpisodeRecord } from '../types/episode';
-import { formatInt } from '../utils/format';
+import { formatChapterList, formatEquivalent, formatInt } from '../utils/format';
 import { SectionHead } from './SectionHead';
 
-type SortKey = 'episode' | 'chapters';
+type SortKey = 'episode' | 'equivalents';
 type SortDirection = 'asc' | 'desc';
 
 interface EpisodeExplorerProps {
@@ -13,8 +13,8 @@ interface EpisodeExplorerProps {
 const PER_PAGE = 20;
 
 function flagFor(record: EpisodeRecord): { text: string; className: string } {
-  if (record.chapters >= 20) return { text: 'outlier', className: 'flag--outlier' };
-  if (record.chapters === 0) return { text: 'zero', className: 'flag--zero' };
+  if (record.chapters.length === 0) return { text: 'zero', className: 'flag--zero' };
+  if (record.equivalents >= 3) return { text: 'high', className: 'flag--outlier' };
   return { text: '—', className: '' };
 }
 
@@ -38,7 +38,8 @@ export function EpisodeExplorer({ records }: EpisodeExplorerProps) {
   const sorted = useMemo(() => {
     const copy = [...filtered];
     copy.sort((a, b) => {
-      const primary = sort.key === 'episode' ? a.episode - b.episode : a.chapters - b.chapters;
+      const primary =
+        sort.key === 'episode' ? a.episode - b.episode : a.equivalents - b.equivalents;
       if (primary !== 0) return sort.direction === 'asc' ? primary : -primary;
       return a.episode - b.episode;
     });
@@ -85,7 +86,7 @@ export function EpisodeExplorer({ records }: EpisodeExplorerProps) {
           index="04"
           label="Episode Data Explorer"
           title="Look up any single episode"
-          lede="The chart is only one way into the data. Search an episode number, sort by episode or chapter count, and read the validated record directly."
+          lede="The chart is only one way into the data. Search an episode number, sort by score, and read the exact manga chapters behind every validated record."
         />
 
         <div className="table-panel">
@@ -109,9 +110,14 @@ export function EpisodeExplorer({ records }: EpisodeExplorerProps) {
 
           {exactMatch ? (
             <p className="table-panel__match">
-              Exact match: episode <strong>{formatInt(exactMatch.episode)}</strong> adapted{' '}
-              <strong>{formatInt(exactMatch.chapters)}</strong>{' '}
-              {exactMatch.chapters === 1 ? 'chapter' : 'chapters'}.
+              Exact match: episode <strong>{formatInt(exactMatch.episode)}</strong> scores{' '}
+              <strong>{formatEquivalent(exactMatch.equivalents)}</strong> chapter-equivalents from{' '}
+              {exactMatch.chapters.length === 0
+                ? 'no manga chapters'
+                : `chapter${exactMatch.chapters.length === 1 ? '' : 's'} ${formatChapterList(
+                    exactMatch.chapters,
+                  )}`}
+              .
             </p>
           ) : null}
 
@@ -137,7 +143,7 @@ export function EpisodeExplorer({ records }: EpisodeExplorerProps) {
             <div className="table-wrap">
               <table className="episode-table">
                 <caption className="sr-only">
-                  Validated episode records with their adapted manga chapter counts
+                  Validated episode records with their chapter-equivalents and manga chapter numbers
                 </caption>
                 <thead>
                   <tr>
@@ -149,18 +155,19 @@ export function EpisodeExplorer({ records }: EpisodeExplorerProps) {
                         </span>
                       </button>
                     </th>
-                    <th scope="col" aria-sort={ariaSort('chapters')}>
+                    <th scope="col" aria-sort={ariaSort('equivalents')}>
                       <button
                         type="button"
                         className="th-sort"
-                        onClick={() => toggleSort('chapters')}
+                        onClick={() => toggleSort('equivalents')}
                       >
-                        Chapters adapted
+                        Chapter-equivalents
                         <span className="th-sort__icon" aria-hidden="true">
-                          {iconFor('chapters')}
+                          {iconFor('equivalents')}
                         </span>
                       </button>
                     </th>
+                    <th scope="col">Manga chapters</th>
                     <th scope="col" className="th-narrow">
                       Note
                     </th>
@@ -174,7 +181,8 @@ export function EpisodeExplorer({ records }: EpisodeExplorerProps) {
                     return (
                       <tr key={record.episode} className={isMatch ? 'is-match' : undefined}>
                         <td className="cell-episode">{formatInt(record.episode)}</td>
-                        <td className="cell-chapters">{formatInt(record.chapters)}</td>
+                        <td className="cell-chapters">{formatEquivalent(record.equivalents)}</td>
+                        <td className="cell-chapter-list">{formatChapterList(record.chapters)}</td>
                         <td className="cell-flag">
                           <span className={flag.className}>{flag.text}</span>
                         </td>

@@ -1,6 +1,6 @@
 import type { EChartsOption } from 'echarts';
 import type { YScale } from '../types/episode';
-import { formatInt, formatPercent } from './format';
+import { formatEquivalent, formatInt, formatPercent } from './format';
 
 export const palette = {
   bgPrimary: '#10171B',
@@ -144,8 +144,8 @@ export function buildMainChartOption(input: MainChartInput): EChartsOption {
         return tooltipCard({
           eyebrow: 'Episode',
           heading: formatInt(episode),
-          value: formatInt(chapters),
-          unit: chapters === 1 ? 'chapter adapted' : 'chapters adapted',
+          value: formatEquivalent(chapters),
+          unit: 'chapter-equivalents',
         });
       },
     },
@@ -180,9 +180,10 @@ export function buildMainChartOption(input: MainChartInput): EChartsOption {
     yAxis: {
       type: 'value',
       min: 0,
-      max: yScale === 'zero' ? globalMax : undefined,
+      // Half-chapter steps: the scores are fractions, so integer ticks would hide them.
+      max: yScale === 'zero' ? Math.ceil(globalMax * 2) / 2 : undefined,
       splitNumber: 5,
-      minInterval: 1,
+      minInterval: 0.5,
       axisLine: { show: false },
       axisTick: { show: false },
       axisLabel: {
@@ -235,7 +236,7 @@ export function buildMainChartOption(input: MainChartInput): EChartsOption {
     ],
     series: [
       {
-        name: 'Chapters adapted',
+        name: 'Chapter equivalents',
         type: 'bar',
         data: values,
         barWidth: '84%',
@@ -353,8 +354,8 @@ export function buildFeatureChartOption(input: FeatureChartInput): EChartsOption
         return tooltipCard({
           eyebrow: 'Episode',
           heading: formatInt(episode),
-          value: formatInt(chapters),
-          unit: chapters === 1 ? 'chapter adapted' : 'chapters adapted',
+          value: formatEquivalent(chapters),
+          unit: 'chapter-equivalents',
         });
       },
     },
@@ -396,9 +397,9 @@ export function buildDistributionOption(input: DistributionInput): EChartsOption
   const rangeLabel = (index: number): string => {
     const bin = bins[index];
     if (!bin) return '';
-    if (bin.max === null) return `${formatInt(bin.min)}+ chapters`;
-    if (bin.min === bin.max) return `${formatInt(bin.min)} ${bin.min === 1 ? 'chapter' : 'chapters'}`;
-    return `${formatInt(bin.min)}–${formatInt(bin.max)} chapters`;
+    if (bin.max === null) return `${bin.label} chapter-equivalents`;
+    if (bin.min === 0 && bin.max === 0) return 'no manga chapters adapted';
+    return `${bin.label} chapter-equivalents`;
   };
 
   return {

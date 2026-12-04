@@ -37,7 +37,7 @@ export function Hero({ dataset, stats }: HeroProps) {
               <strong>{formatInt(excluded)}</strong> excluded
             </span>
             <span>
-              <strong>{formatInt(stats.chapterTotal)}</strong> chapters mapped
+              <strong>{formatInt(stats.distinctChapters)}</strong> chapters mapped
             </span>
           </div>
         </div>
@@ -57,7 +57,7 @@ export function Hero({ dataset, stats }: HeroProps) {
             </div>
             <div>
               <dt>Fields</dt>
-              <dd>Episode Number · Chapter Count</dd>
+              <dd>Episode Number · Chapter Numbers · Chapter-equivalents</dd>
             </div>
             <div>
               <dt>Edition</dt>

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { ArchiveModel, ChartMode, YScale, ZoomCommand } from '../types/episode';
 import { episodesToPercent } from '../utils/chartConfig';
-import { formatInt } from '../utils/format';
+import { formatEquivalent, formatInt } from '../utils/format';
 import { ChartModeSelector } from './ChartModeSelector';
 import { MainChart } from './MainChart';
 import { OverviewNavigator } from './OverviewNavigator';
@@ -22,7 +22,7 @@ export function ChartSection({ model }: ChartSectionProps) {
   const values = useMemo(() => {
     const byEpisode = new Map<number, number>();
     for (const record of dataset.records) {
-      byEpisode.set(record.episode, record.chapters);
+      byEpisode.set(record.episode, record.equivalents);
     }
     return categories.map((episode) => byEpisode.get(episode) ?? null);
   }, [dataset, categories]);
@@ -155,15 +155,15 @@ export function ChartSection({ model }: ChartSectionProps) {
           index="02"
           label="Episode-by-Episode"
           title="One bar for every anime episode"
-          lede="Each vertical bar is a single episode and the height is the number of manga chapters that episode adapted. Zoom, pan or focus on a range without losing your place in the full series."
+          lede="Each vertical bar is a single episode and the height is its chapter-equivalents: manga chapters, each split evenly across the episodes that adapt it, so no chapter is counted twice. Zoom, pan or focus on a range without losing your place in the full series."
         />
 
         <div className="chart-panel">
           <header className="chart-panel__head">
             <div className="chart-panel__titles">
-              <h3 className="chart-panel__title">Chapters adapted per episode</h3>
+              <h3 className="chart-panel__title">Chapter-equivalents per episode</h3>
               <p className="chart-panel__meta">
-                {formatInt(dataset.categories.length)} episode positions · {formatInt(stats.chapterTotal)} chapters
+                {formatInt(dataset.categories.length)} episode positions · {formatInt(stats.distinctChapters)} chapters mapped
               </p>
             </div>
             <ChartModeSelector mode={mode} onChange={handleModeChange} />
@@ -205,7 +205,7 @@ export function ChartSection({ model }: ChartSectionProps) {
             </div>
             <span className="chart-panel__scale-note">
               {yScale === 'zero'
-                ? `Zero-based, so ranges stay comparable. The tallest bar is the series maximum of ${formatInt(stats.max)} chapters; most episodes adapt 1–3, so choose Auto-fit to read their differences.`
+                ? `Zero-based, so ranges stay comparable. The tallest bar is the series peak of ${formatEquivalent(stats.max)} chapter-equivalents; most episodes sit at or below one, so choose Auto-fit to read their differences.`
                 : 'Scaled to the episodes in view so small differences read clearly. Heights are not comparable with another range — choose 0 → max to compare.'}
             </span>
           </div>

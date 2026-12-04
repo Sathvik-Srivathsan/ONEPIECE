@@ -14,8 +14,8 @@ export function AboutPage() {
           <h1 className="page-head__title">About the archive</h1>
           <p className="page-head__lede">
             The Grand Line Archive is an independent, data-driven publication about One Piece. It
-            starts from one measurable question — how many manga chapters each anime episode adapts —
-            and builds an editorial reading of the answer.
+            starts from one measurable question — how much manga each anime episode actually
+            adapts — and builds an editorial reading of the weighted answer.
           </p>
         </div>
       </section>
@@ -25,9 +25,11 @@ export function AboutPage() {
           <div className="prose">
             <h2>The idea</h2>
             <p>
-              Adaptation is where the two versions of One Piece meet. Counting chapters per episode
-              turns that meeting point into something you can look at: a full series of roughly a
-              thousand episodes, each one a single number.
+              Adaptation is where the two versions of One Piece meet. Turning that meeting point
+              into something you can look at means more than counting chapters per episode: a chapter
+              split over three episodes would otherwise be counted three times. Here every chapter is
+              worth exactly one unit, divided across the episodes that adapt it, so the full series of
+              roughly a thousand episodes each carries a single honest score.
             </p>
             <p>
               The site treats that as a research object rather than a ranking. It is built to be read
@@ -37,12 +39,18 @@ export function AboutPage() {
             <h2>Method</h2>
             <ul>
               <li>
-                The dataset is a single mapping file of episode numbers to manga chapter counts,
-                read in the browser with Papa Parse.
+                The dataset is a mapping of every Toei anime episode to the actual manga chapter
+                numbers it adapts, taken from the public One Piece episode API.
               </li>
               <li>
-                Every row is validated before it is charted. Records with unreadable numbers are
-                listed in the data integrity report and excluded from the figures.
+                Each chapter contributes one chapter-equivalent, shared evenly across the episodes
+                that adapt it, so the scores across all episodes add up to the number of mapped
+                chapters — never more.
+              </li>
+              <li>
+                Every row is validated before it is charted. Records with unreadable numbers or
+                impossible chapter tokens are listed in the data integrity report and excluded
+                from the figures.
               </li>
               <li>
                 Missing data is never replaced. A zero is a recorded zero; an episode with no row is

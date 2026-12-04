@@ -44,23 +44,23 @@ export function DistributionSection({ model }: DistributionSectionProps) {
         <SectionHead
           index="03"
           label="Adaptation Distribution"
-          title="How often each chapter count occurs"
-          lede="The main chart shows where in the series each value sits; this histogram shows how common each value is. Both are counted from the same validated records."
+          title="How often each chapter-equivalent score occurs"
+          lede="The main chart shows where in the series each score sits; this histogram shows how common each score is. Both are counted from the same validated records, so the chapter-equivalents add up."
         />
 
         <div className="distribution">
           <div className="distribution__chart">
             <header className="panel__head">
-              <h3 className="panel__title">Episodes by chapter count</h3>
-              <p className="panel__meta">Integer bins · {formatInt(total)} episodes</p>
+              <h3 className="panel__title">Episodes by chapter-equivalent score</h3>
+              <p className="panel__meta">Half-chapter bins · {formatInt(total)} episodes</p>
             </header>
 
             <div
               className="distribution__canvas"
               ref={wrapRef}
               role="img"
-              aria-label={`Histogram of ${formatInt(total)} episodes grouped by chapters adapted: ${bins
-                .map((bin) => `${bin.label} chapters, ${bin.count} episodes`)
+              aria-label={`Histogram of ${formatInt(total)} episodes grouped by chapter-equivalents: ${bins
+                .map((bin) => `${bin.label}, ${bin.count} episodes`)
                 .join('; ')}.`}
             >
               <ReactECharts
@@ -78,8 +78,9 @@ export function DistributionSection({ model }: DistributionSectionProps) {
             </div>
 
             <p className="panel__caption">
-              Bins are exact integers from 0 to 4, then grouped, because the chapter counts are
-              discrete and the tail is long. Hover a bar for its range and share of the dataset.
+              Zero is its own bin; the rest are half-chapter bands up to four, with an
+              open-ended tail, because chapters are split into fractions. Hover a bar for its
+              range and share of the dataset.
             </p>
           </div>
 

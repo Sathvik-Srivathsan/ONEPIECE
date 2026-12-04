@@ -1,26 +1,35 @@
 export interface EpisodeRecord {
   episode: number;
-  chapters: number;
+  /**
+   * Weighted chapter-equivalents: each manga chapter contributes 1/|E(c)| to
+   * every episode that adapts it, so one chapter is never counted twice.
+   */
+  equivalents: number;
+  /** The actual manga chapters this episode adapts, unique and ascending. */
+  chapters: number[];
   rawEpisode: string;
-  rawChapters: string;
+  rawChapter: string;
   row: number;
-  /** The raw episode token used a prefix form such as “n°1019” instead of a bare number. */
-  prefixed: boolean;
 }
 
 export type RejectReason =
   | 'missing-episode'
   | 'malformed-episode'
-  | 'missing-chapters'
-  | 'malformed-chapters'
+  | 'unreadable-chapters'
   | 'duplicate-episode';
 
 export interface RejectedRow {
   row: number;
   rawEpisode: string;
-  rawChapters: string;
+  rawChapter: string;
   reason: RejectReason;
   detail: string;
+}
+
+export interface InvalidChapterToken {
+  episode: number;
+  rawChapter: string;
+  token: string;
 }
 
 export interface DuplicateGroup {
@@ -33,20 +42,28 @@ export interface Dataset {
   records: EpisodeRecord[];
   rejected: RejectedRow[];
   duplicates: DuplicateGroup[];
+  invalidChapterTokens: InvalidChapterToken[];
+  dedupedChapterTokens: number;
   rawRowCount: number;
-  columns: string[];
-  prefixedEpisodeCount: number;
+  sourceLabel: string;
+  sourceUrl: string;
+  season: string;
+  fetchedAt: string | null;
   episodeMin: number;
   episodeMax: number;
-  /** Contiguous episode numbers from episodeMin to episodeMax, including gaps without a record. */
+  /** Contiguous episode numbers from episodeMin to episodeMax, including gaps. */
   categories: number[];
   missingEpisodes: number[];
-  sourceLabel: string;
+  /** Every distinct manga chapter mapped across the validated episodes. */
+  distinctChapters: number;
+  chapterMin: number;
+  chapterMax: number;
 }
 
 export interface Statistics {
   episodeCount: number;
-  chapterTotal: number;
+  distinctChapters: number;
+  totalEquivalents: number;
   mean: number;
   median: number;
   min: number;
@@ -86,5 +103,5 @@ export interface ZoomCommand {
 
 export interface ChartPoint {
   episode: number;
-  chapters: number | null;
+  equivalents: number | null;
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import csvUrl from '../../one_piece_episodes_mapping.csv?url';
+import dataUrl from '../data/adaptation.json?url';
 import type { ArchiveModel } from '../types/episode';
-import { parseEpisodeCsv } from '../utils/csvParser';
+import { buildDataset, DataError } from '../utils/datasetParser';
 import { buildArchiveModel } from '../utils/statistics';
 
 export type DataState =
@@ -13,14 +13,16 @@ let pending: Promise<ArchiveModel> | null = null;
 
 function loadModel(): Promise<ArchiveModel> {
   if (!pending) {
-    pending = fetch(csvUrl)
+    pending = fetch(dataUrl)
       .then((response) => {
         if (!response.ok) {
-          throw new Error(`The mapping file could not be loaded (HTTP ${response.status}).`);
+          throw new DataError(
+            `The mapping file could not be loaded (HTTP ${response.status}).`,
+          );
         }
-        return response.text();
+        return response.json() as Promise<unknown>;
       })
-      .then((text) => buildArchiveModel(parseEpisodeCsv(text, 'one_piece_episodes_mapping.csv')))
+      .then((payload) => buildArchiveModel(buildDataset(payload, 'adaptation.json')))
       .catch((error: unknown) => {
         pending = null;
         throw error;

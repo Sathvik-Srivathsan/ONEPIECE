@@ -16,7 +16,7 @@ export function AdaptationPage() {
       <StateScreen
         variant="loading"
         title="Reading the episode map"
-        body="Parsing the episode-to-chapter records and validating every row before anything is drawn."
+        body="Reading the episode-to-chapter records, splitting each chapter across the episodes that adapt it, and validating every row before anything is drawn."
       />
     );
   }
@@ -39,7 +39,7 @@ export function AdaptationPage() {
       <StateScreen
         variant="error"
         title="No valid episode records were found"
-        body="The file loaded, but no row contained both a readable episode number and a whole chapter count. Check the source columns and try again."
+        body="The file loaded, but no row contained both a readable episode number and a readable chapter list. Check the source file and try again."
         onRetry={retry}
       />
     );
@@ -53,8 +53,10 @@ export function AdaptationPage() {
         <p className="site-footer__fine">
           Source: {dataset.sourceLabel} — {formatInt(dataset.rawRowCount)} data rows,{' '}
           {formatInt(stats.episodeCount)} validated records, {formatInt(dataset.rejected.length)}{' '}
-          excluded. Chapter counts are shown exactly as recorded; a zero is a recorded value, not a
-          missing one, and a missing episode is a gap rather than a zero bar.
+          excluded. Each manga chapter contributes one unit, divided across the episodes that adapt
+          it, so {formatInt(stats.distinctChapters)} mapped chapters add up to{' '}
+          {formatInt(stats.distinctChapters)} chapter-equivalents. A zero is a recorded value, not
+          a missing one, and a missing episode is a gap rather than a zero bar.
         </p>
       }
     >

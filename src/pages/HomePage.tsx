@@ -4,7 +4,7 @@ import { CompassArt } from '../components/CompassArt';
 import { FeatureChart } from '../components/FeatureChart';
 import { PageFrame } from '../components/PageFrame';
 import { useEpisodeData } from '../hooks/useEpisodeData';
-import { formatInt, formatMean } from '../utils/format';
+import { formatEquivalent, formatInt, formatMean } from '../utils/format';
 
 export function HomePage() {
   const { state } = useEpisodeData();
@@ -15,7 +15,7 @@ export function HomePage() {
 
     const byEpisode = new Map<number, number>();
     for (const record of model.dataset.records) {
-      byEpisode.set(record.episode, record.chapters);
+      byEpisode.set(record.episode, record.equivalents);
     }
 
     const categories = model.dataset.categories;
@@ -40,9 +40,9 @@ export function HomePage() {
             </h1>
             <p className="home-hero__tagline">A journey worth measuring.</p>
             <p className="home-hero__lede">
-              A research publication about One Piece. It begins with one question — how many manga
-              chapters does each anime episode adapt? — and treats the answer as data worth
-              exploring.
+              A research publication about One Piece. It begins with one question — how much manga
+              does each anime episode actually adapt? — and treats the carefully weighted answer
+              as data worth exploring.
             </p>
             <div className="home-hero__actions">
               <Link className="btn btn--primary" to="/explore/adaptation">
@@ -63,7 +63,7 @@ export function HomePage() {
               </div>
               <div>
                 <dt>Source</dt>
-                <dd>one_piece_episodes_mapping.csv</dd>
+                <dd>api.api-onepiece.com</dd>
               </div>
               <div>
                 <dt>Published</dt>
@@ -91,9 +91,10 @@ export function HomePage() {
                 Episode-to-manga adaptation
               </h2>
               <p className="feature__lede">
-                Every anime episode, and the number of manga chapters it adapts. The interactive
+                Every anime episode, scored in chapter-equivalents: each manga chapter is split
+                across the episodes that adapt it, so no chapter is counted twice. The interactive
                 analysis reads the whole series at once, focuses on a range, shows the distribution
-                of chapter counts, and lets you search the underlying records.
+                of scores, and lets you search the underlying records.
               </p>
 
               {model ? (
@@ -104,15 +105,15 @@ export function HomePage() {
                   </div>
                   <div>
                     <dt>Chapters mapped</dt>
-                    <dd>{formatInt(model.stats.chapterTotal)}</dd>
+                    <dd>{formatInt(model.stats.distinctChapters)}</dd>
                   </div>
                   <div>
                     <dt>Mean per episode</dt>
                     <dd>{formatMean(model.stats.mean)}</dd>
                   </div>
                   <div>
-                    <dt>Highest count</dt>
-                    <dd>{formatInt(model.stats.max)}</dd>
+                    <dt>Highest score</dt>
+                    <dd>{formatEquivalent(model.stats.max)}</dd>
                   </div>
                 </dl>
               ) : (
@@ -140,8 +141,8 @@ export function HomePage() {
                 <div className="feature__placeholder" aria-hidden="true" />
               )}
               <p className="feature__caption">
-                Chapters adapted per episode, drawn from the full validated dataset. Each bar is one
-                episode; the interactive page carries the labels, tooltips and range analysis.
+                Chapter-equivalents per episode, drawn from the full validated dataset. Each bar is
+                one episode; the interactive page carries the labels, tooltips and range analysis.
               </p>
             </div>
           </div>
@@ -169,8 +170,9 @@ export function HomePage() {
               <span className="card__status">Live</span>
               <h3 className="card__title">Episode-to-manga adaptation</h3>
               <p className="card__body">
-                Every episode with the chapters it adapts: full-series zoom, focus mode, a
-                distribution histogram and a searchable data table.
+                Every episode with its chapter-equivalents and the exact manga chapter numbers
+                behind them: full-series zoom, focus mode, a distribution histogram and a
+                searchable data table.
               </p>
               <span className="card__link">
                 Open the analysis <span aria-hidden="true">→</span>
@@ -219,7 +221,7 @@ export function HomePage() {
               <div>
                 <h3 className="research-item__title">What an adaptation rate actually tells you</h3>
                 <p className="research-item__body">
-                  A chapter count per episode is a pacing signal, not a quality score. The essay will
+                  A chapter-equivalent score is a pacing signal, not a quality score. The essay will
                   set out how to read the number carefully.
                 </p>
               </div>
@@ -266,9 +268,10 @@ export function HomePage() {
               A small, careful archive
             </h2>
             <p className="home-section__lede">
-              The Grand Line Archive is an independent project. Every figure comes from a single
-              public mapping file, read directly in the browser; nothing is estimated, and no missing
-              value is quietly filled in. Data problems are reported rather than hidden.
+              The Grand Line Archive is an independent project. Every figure comes from a public
+              episode-to-chapter mapping, read directly in the browser with the weighting computed
+              here; nothing is estimated, and no missing value is quietly filled in. Data problems
+              are reported rather than hidden.
             </p>
             <Link className="feature__link" to="/about">
               More about the project <span aria-hidden="true">→</span>

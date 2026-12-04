@@ -1,5 +1,5 @@
 import type { ArchiveModel } from '../types/episode';
-import { formatEpisodeList, formatInt, formatMean } from '../utils/format';
+import { formatEpisodeList, formatEquivalent, formatInt, formatMean } from '../utils/format';
 import { SectionHead } from './SectionHead';
 
 interface StatsSectionProps {
@@ -9,8 +9,9 @@ interface StatsSectionProps {
 export function StatsSection({ model }: StatsSectionProps) {
   const { dataset, stats } = model;
   const excluded = dataset.rejected.length;
-  const missingChapters = dataset.rejected.filter(
-    (row) => row.reason === 'missing-chapters',
+  const invalidTokens = dataset.invalidChapterTokens;
+  const duplicateRows = dataset.rejected.filter(
+    (row) => row.reason === 'duplicate-episode',
   ).length;
 
   return (
@@ -20,7 +21,7 @@ export function StatsSection({ model }: StatsSectionProps) {
           index="01"
           label="Statistical Overview"
           title="The adaptation at a glance"
-          lede="Every figure below is calculated from the mapping file itself — no estimates, no filled-in values. Records that failed validation are counted separately and never silently dropped."
+          lede="Heights are chapter-equivalents. A manga chapter counts as one unit and that unit is divided across every episode that adapts it, so chapters are never double-counted. Every figure is calculated from the mapping itself; records that failed validation are listed separately and never silently dropped."
         />
 
         <div className="stat-grid">
@@ -33,25 +34,25 @@ export function StatsSection({ model }: StatsSectionProps) {
           </article>
 
           <article className="stat">
-            <p className="stat__label">Chapters adapted</p>
-            <p className="stat__value">{formatInt(stats.chapterTotal)}</p>
+            <p className="stat__label">Manga chapters mapped</p>
+            <p className="stat__value">{formatInt(stats.distinctChapters)}</p>
             <p className="stat__note">
-              sum of valid chapter counts across {formatInt(stats.denominator)} episodes
+              each counted once, across {formatInt(stats.denominator)} episodes
             </p>
           </article>
 
           <article className="stat stat--teal">
-            <p className="stat__label">Mean per episode</p>
+            <p className="stat__label">Mean chapter-equivalents</p>
             <p className="stat__value">{formatMean(stats.mean)}</p>
             <p className="stat__note">
-              median {formatInt(stats.median)} · range {formatInt(stats.min)}–
-              {formatInt(stats.max)}
+              median {formatEquivalent(stats.median)} · range {formatEquivalent(stats.min)}–
+              {formatEquivalent(stats.max)}
             </p>
           </article>
 
           <article className="stat stat--gold">
-            <p className="stat__label">Highest single episode</p>
-            <p className="stat__value">{formatInt(stats.max)}</p>
+            <p className="stat__label">Peak chapter-equivalents</p>
+            <p className="stat__value">{formatEquivalent(stats.max)}</p>
             <p className="stat__note">
               Episode {formatInt(stats.maxEpisode)} · the series maximum
             </p>
@@ -70,25 +71,26 @@ export function StatsSection({ model }: StatsSectionProps) {
                 {excluded === 1 ? 'record' : 'records'} excluded
               </span>
               <span>
-                <strong>{formatInt(dataset.duplicates.length)}</strong>{' '}
-                {dataset.duplicates.length === 1 ? 'duplicate conflict' : 'duplicate conflicts'}
-              </span>
-              <span>
                 <strong>{formatInt(dataset.missingEpisodes.length)}</strong>{' '}
                 {dataset.missingEpisodes.length === 1 ? 'episode gap' : 'episode gaps'}
               </span>
               <span>
-                <strong>{formatInt(missingChapters)}</strong>{' '}
-                {missingChapters === 1 ? 'missing count' : 'missing counts'}
+                <strong>{formatInt(invalidTokens.length)}</strong>{' '}
+                {invalidTokens.length === 1 ? 'invalid chapter token' : 'invalid chapter tokens'}
+              </span>
+              <span>
+                <strong>{formatInt(dataset.dedupedChapterTokens)}</strong>{' '}
+                {dataset.dedupedChapterTokens === 1 ? 'repeat token removed' : 'repeat tokens removed'}
               </span>
             </span>
           </summary>
 
           <div className="integrity__body">
             <p className="integrity__lead">
-              The file was read row by row with Papa Parse. A record is only charted when both
-              an episode number and a whole, non-negative chapter count could be read. Everything
-              else is listed here and left out of the calculations instead of being guessed at.
+              Each source row was read into actual chapter numbers: prefix labels are stripped,
+              repeated and out-of-range tokens are reported here, and every chapter is then split
+              evenly across the episodes that adapt it. Nothing is estimated, and a chapter that
+              cannot be read is reported instead of guessed.
             </p>
 
             {dataset.rejected.length > 0 ? (
@@ -107,7 +109,7 @@ export function StatsSection({ model }: StatsSectionProps) {
                     <tr key={`${row.row}-${row.reason}`}>
                       <td>{formatInt(row.row)}</td>
                       <td>{row.rawEpisode || '—'}</td>
-                      <td>{row.rawChapters || '—'}</td>
+                      <td>{row.rawChapter || '—'}</td>
                       <td>{row.detail}</td>
                     </tr>
                   ))}
@@ -115,16 +117,30 @@ export function StatsSection({ model }: StatsSectionProps) {
               </table>
             ) : (
               <p className="integrity__lead">
-                Every row in the file passed validation on this read.
+                Every source row passed validation on this read.
               </p>
             )}
 
             <ul className="integrity__notes">
-              {dataset.duplicates.length > 0 ? (
+              {invalidTokens.length > 0 ? (
                 <li>
-                  {formatInt(dataset.duplicates.length)} duplicate episode number
-                  {dataset.duplicates.length === 1 ? '' : 's'} appeared. The first occurrence was
-                  kept and each conflicting row is listed above.
+                  {formatInt(invalidTokens.length)} chapter token
+                  {invalidTokens.length === 1 ? '' : 's'} could not be a real chapter and{' '}
+                  {invalidTokens.length === 1 ? 'was' : 'were'} skipped:{' '}
+                  {invalidTokens
+                    .map(
+                      (token) =>
+                        `“${token.token}” (episode ${formatInt(token.episode)}, “${token.rawChapter}”)`,
+                    )
+                    .join('; ')}
+                  .
+                </li>
+              ) : null}
+              {duplicateRows > 0 ? (
+                <li>
+                  {formatInt(duplicateRows)} duplicate episode number
+                  {duplicateRows === 1 ? '' : 's'} appeared. The first occurrence was kept and
+                  each conflicting row is listed above.
                 </li>
               ) : (
                 <li>No duplicate episode numbers were found in the validated records.</li>
@@ -132,7 +148,7 @@ export function StatsSection({ model }: StatsSectionProps) {
               {dataset.missingEpisodes.length > 0 ? (
                 <li>
                   Episode{dataset.missingEpisodes.length === 1 ? '' : 's'}{' '}
-                  {formatEpisodeList(dataset.missingEpisodes)} have no row in the file. Their
+                  {formatEpisodeList(dataset.missingEpisodes)} have no row in the source. Their
                   position is kept on the axis but no bar is drawn — a gap is not a zero.
                 </li>
               ) : (
@@ -142,12 +158,13 @@ export function StatsSection({ model }: StatsSectionProps) {
                 </li>
               )}
               <li>
-                {formatInt(dataset.prefixedEpisodeCount)} episode tokens used a prefix such as
-                “n°” or “N°”. They were normalised to numbers for sorting and selection.
+                Chapters {formatInt(dataset.chapterMin)}–{formatInt(dataset.chapterMax)} are
+                mapped, and every chapter's equivalents add up to exactly one across the episodes
+                that adapt it.
               </li>
               <li>
-                Every chapter count in the file is a whole number, so a zero always means “zero
-                chapters recorded”, never “missing”.
+                {formatInt(stats.zeroChapterCount)} episodes adapt no manga chapters. Zero is a
+                recorded value in the source, never a missing one.
               </li>
             </ul>
           </div>

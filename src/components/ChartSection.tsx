@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import type { ArchiveModel, ChartMode, YScale, ZoomCommand } from '../types/episode';
+import type { ArchiveModel, ChartMode, ChartType, YScale, ZoomCommand } from '../types/episode';
 import { episodesToPercent } from '../utils/chartConfig';
 import { formatEquivalent, formatInt } from '../utils/format';
 import { ChartModeSelector } from './ChartModeSelector';
@@ -41,6 +41,7 @@ export function ChartSection({ model }: ChartSectionProps) {
 
   const [mode, setMode] = useState<ChartMode>('explore');
   const [yScale, setYScale] = useState<YScale>('zero');
+  const [chartType, setChartType] = useState<ChartType>('bar');
   const [draft, setDraft] = useState(defaultRange);
   const [applied, setApplied] = useState<[number, number] | null>(null);
   const [rangeError, setRangeError] = useState<string | null>(null);
@@ -159,7 +160,7 @@ export function ChartSection({ model }: ChartSectionProps) {
           index="02"
           label="Episode-by-Episode"
           title="One bar for every anime episode"
-          lede="Each vertical bar is a single episode and the height is its chapter-equivalents: manga chapters, each split evenly across the episodes that adapt it, so no chapter is counted twice. Zoom, pan or focus on a range without losing your place in the full series."
+          lede="Each episode is one bar — or one point on the line when you toggle the view — and its height is its chapter-equivalents: manga chapters, each split evenly across the episodes that adapt it, so no chapter is counted twice. Zoom, pan or focus on a range without losing your place in the full series."
         />
 
         <div className="chart-panel">
@@ -188,28 +189,53 @@ export function ChartSection({ model }: ChartSectionProps) {
           ) : null}
 
           <div className="chart-panel__scale">
-            <span className="axis-caption">Y-axis</span>
-            <div className="segmented segmented--tiny" role="group" aria-label="Y-axis scale">
-              <button
-                type="button"
-                className="segmented__option"
-                aria-pressed={yScale === 'zero'}
-                onClick={() => setYScale('zero')}
-              >
-                0 → max
-              </button>
-              <button
-                type="button"
-                className="segmented__option"
-                aria-pressed={yScale === 'fit'}
-                onClick={() => setYScale('fit')}
-              >
-                Auto-fit
-              </button>
+            <div className="chart-panel__control">
+              <span className="axis-caption">Chart</span>
+              <div className="segmented segmented--tiny" role="group" aria-label="Chart type">
+                <button
+                  type="button"
+                  className="segmented__option"
+                  aria-pressed={chartType === 'bar'}
+                  onClick={() => setChartType('bar')}
+                >
+                  Bars
+                </button>
+                <button
+                  type="button"
+                  className="segmented__option"
+                  aria-pressed={chartType === 'line'}
+                  onClick={() => setChartType('line')}
+                >
+                  Line
+                </button>
+              </div>
             </div>
+
+            <div className="chart-panel__control">
+              <span className="axis-caption">Y-axis</span>
+              <div className="segmented segmented--tiny" role="group" aria-label="Y-axis scale">
+                <button
+                  type="button"
+                  className="segmented__option"
+                  aria-pressed={yScale === 'zero'}
+                  onClick={() => setYScale('zero')}
+                >
+                  0 → max
+                </button>
+                <button
+                  type="button"
+                  className="segmented__option"
+                  aria-pressed={yScale === 'fit'}
+                  onClick={() => setYScale('fit')}
+                >
+                  Auto-fit
+                </button>
+              </div>
+            </div>
+
             <span className="chart-panel__scale-note">
               {yScale === 'zero'
-                ? `Zero-based, so ranges stay comparable. The tallest bar is the series peak of ${formatEquivalent(stats.max)} chapter-equivalents; most episodes sit at or below one, so choose Auto-fit to read their differences.`
+                ? `Zero-based, so ranges stay comparable. The series peak is ${formatEquivalent(stats.max)} chapter-equivalents; most episodes sit at or below one, so choose Auto-fit to read their differences.`
                 : 'Scaled to the episodes in view so small differences read clearly. Heights are not comparable with another range — choose 0 → max to compare.'}
             </span>
           </div>
@@ -220,6 +246,7 @@ export function ChartSection({ model }: ChartSectionProps) {
             chapterLists={chapterLists}
             globalMax={stats.max}
             yScale={yScale}
+            chartType={chartType}
             mode={mode}
             focusPct={focusPct}
             zoom={mainZoom}

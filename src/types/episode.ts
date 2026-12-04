@@ -95,6 +95,8 @@ export interface ArchiveModel {
 
 export type ChartMode = 'explore' | 'range';
 export type YScale = 'zero' | 'fit';
+/** How the episode series is drawn: the default bars, or the same values as a line. */
+export type ChartType = 'bar' | 'line';
 
 export interface ZoomCommand {
   pct: [number, number];

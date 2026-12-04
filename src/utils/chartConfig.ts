@@ -1,5 +1,5 @@
 import type { EChartsOption } from 'echarts';
-import type { YScale } from '../types/episode';
+import type { ChartType, YScale } from '../types/episode';
 import { formatEquivalent, formatInt, formatPercent } from './format';
 
 export const palette = {
@@ -113,14 +113,55 @@ export interface MainChartInput {
   chapterLists: (number[] | null)[];
   globalMax: number;
   yScale: YScale;
+  chartType: ChartType;
   zoomPct: [number, number];
   labelInterval: number;
   reduceMotion: boolean;
 }
 
 export function buildMainChartOption(input: MainChartInput): EChartsOption {
-  const { categories, values, chapterLists, globalMax, yScale, zoomPct, labelInterval, reduceMotion } =
-    input;
+  const {
+    categories,
+    values,
+    chapterLists,
+    globalMax,
+    yScale,
+    chartType,
+    zoomPct,
+    labelInterval,
+    reduceMotion,
+  } = input;
+
+  const series =
+    chartType === 'line'
+      ? {
+          name: 'Chapter equivalents',
+          type: 'line' as const,
+          data: values,
+          connectNulls: false,
+          showSymbol: false,
+          symbol: 'circle',
+          symbolSize: 4,
+          lineStyle: { color: palette.accent, width: 1.8 },
+          itemStyle: { color: palette.accent },
+          emphasis: {
+            lineStyle: { color: palette.gold, width: 2.4 },
+            itemStyle: { color: palette.gold },
+          },
+          animationDuration: 650,
+        }
+      : {
+          name: 'Chapter equivalents',
+          type: 'bar' as const,
+          data: values,
+          barWidth: '84%',
+          itemStyle: { color: palette.accent },
+          emphasis: { itemStyle: { color: palette.gold } },
+          blur: { itemStyle: { opacity: 0.35 } },
+          animationDuration: 600,
+          animationDelay: (index: number) =>
+            reduceMotion ? 0 : Math.min(index * 0.4, 220),
+        };
 
   return {
     animation: !reduceMotion,
@@ -137,10 +178,16 @@ export function buildMainChartOption(input: MainChartInput): EChartsOption {
       padding: 0,
       className: 'chart-tooltip',
       extraCssText: 'box-shadow: none; border-radius: 0;',
-      axisPointer: {
-        type: 'shadow',
-        shadowStyle: { color: 'rgba(39, 184, 164, 0.08)' },
-      },
+      axisPointer:
+        chartType === 'line'
+          ? {
+              type: 'line',
+              lineStyle: { color: 'rgba(215, 170, 98, 0.55)', width: 1, type: 'dashed' },
+            }
+          : {
+              type: 'shadow',
+              shadowStyle: { color: 'rgba(39, 184, 164, 0.08)' },
+            },
       formatter: (params: any) => {
         const item = Array.isArray(params) ? params[0] : params;
         if (!item) return '';
@@ -205,10 +252,12 @@ export function buildMainChartOption(input: MainChartInput): EChartsOption {
         align: 'left',
       },
       min: 0,
-      // Half-chapter steps: the scores are fractions, so integer ticks would hide them.
+      // Episode scores are fractions (1/|E(c)|), so tick the axis every half
+      // chapter. A fixed interval is what actually keeps the labels decimal:
+      // with only max+splitNumber, ECharts rounds the interval up to whole
+      // numbers and a 0.33 bar reads as if it snapped to an integer.
       max: yScale === 'zero' ? Math.ceil(globalMax * 2) / 2 : undefined,
-      splitNumber: 5,
-      minInterval: 0.5,
+      interval: 0.5,
       axisLine: { show: false },
       axisTick: { show: false },
       axisLabel: {
@@ -259,19 +308,7 @@ export function buildMainChartOption(input: MainChartInput): EChartsOption {
         textStyle: { color: 'transparent' },
       },
     ],
-    series: [
-      {
-        name: 'Chapter equivalents',
-        type: 'bar',
-        data: values,
-        barWidth: '84%',
-        itemStyle: { color: palette.accent },
-        emphasis: { itemStyle: { color: palette.gold } },
-        blur: { itemStyle: { opacity: 0.35 } },
-        animationDuration: 600,
-        animationDelay: (index: number) => (reduceMotion ? 0 : Math.min(index * 0.4, 220)),
-      },
-    ],
+    series: [series],
   };
 }
 

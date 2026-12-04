@@ -1,6 +1,6 @@
 import ReactECharts from 'echarts-for-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ChartMode, YScale, ZoomCommand } from '../types/episode';
+import type { ChartMode, ChartType, YScale, ZoomCommand } from '../types/episode';
 import {
   buildMainChartOption,
   computeLabelInterval,
@@ -18,6 +18,7 @@ interface MainChartProps {
   chapterLists: (number[] | null)[];
   globalMax: number;
   yScale: YScale;
+  chartType: ChartType;
   mode: ChartMode;
   focusPct: [number, number] | null;
   zoom: ZoomCommand;
@@ -31,6 +32,7 @@ export function MainChart({
   chapterLists,
   globalMax,
   yScale,
+  chartType,
   mode,
   focusPct,
   zoom,
@@ -89,11 +91,12 @@ export function MainChart({
         chapterLists,
         globalMax,
         yScale,
+        chartType,
         zoomPct: zoomRef.current,
         labelInterval,
         reduceMotion,
       }),
-    [categories, values, chapterLists, globalMax, yScale, labelInterval, reduceMotion],
+    [categories, values, chapterLists, globalMax, yScale, chartType, labelInterval, reduceMotion],
   );
 
   useEffect(() => {
@@ -226,7 +229,7 @@ export function MainChart({
         className="chart-stage__canvas"
         ref={wrapRef}
         role="group"
-        aria-label={`Bar chart of manga chapter-equivalents per anime episode, currently showing episodes ${startEpisode} to ${endEpisode}. The same values and their chapter numbers are listed in the episode data explorer.`}
+        aria-label={`${chartType === 'line' ? 'Line' : 'Bar'} chart of manga chapter-equivalents per anime episode, currently showing episodes ${startEpisode} to ${endEpisode}. The same values and their chapter numbers are listed in the episode data explorer.`}
       >
         <ReactECharts
           ref={chartRef}

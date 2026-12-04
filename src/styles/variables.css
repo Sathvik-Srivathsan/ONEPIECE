@@ -31,7 +31,7 @@
   --page-max: 1280px;
   --gutter: clamp(1.15rem, 4vw, 4rem);
   --section-space: clamp(3rem, 6vw, 5.5rem);
-  --chart-height: 600px;
+  --chart-height: 1200px;
 
   /* Radii & depth */
   --radius-sm: 2px;
@@ -49,18 +49,18 @@
 
 @media (max-width: 1100px) {
   :root {
-    --chart-height: 520px;
+    --chart-height: 1040px;
   }
 }
 
 @media (max-width: 860px) {
   :root {
-    --chart-height: 470px;
+    --chart-height: 940px;
   }
 }
 
 @media (max-width: 600px) {
   :root {
-    --chart-height: 420px;
+    --chart-height: 840px;
   }
 }

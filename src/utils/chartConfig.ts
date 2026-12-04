@@ -28,6 +28,12 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+/** Half-chapter ticks print as 0, 0.5, 1, … with no float-artifact digits. */
+export function formatAxisTick(value: number): string {
+  const rounded = Math.round(value * 2) / 2;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
 export function visibleEpisodeCount(pct: [number, number], total: number): number {
   if (total <= 1) return Math.max(total, 1);
   const startIndex = Math.round((clamp(pct[0], 0, 100) / 100) * (total - 1));
@@ -265,6 +271,7 @@ export function buildMainChartOption(input: MainChartInput): EChartsOption {
         fontFamily: MONO_FONT,
         fontSize: 10,
         margin: 12,
+        formatter: (value: number) => formatAxisTick(value),
       },
       splitLine: { lineStyle: { color: palette.grid, width: 1 } },
     },

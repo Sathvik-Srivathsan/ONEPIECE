@@ -15,6 +15,7 @@ import { ChartToolbar } from './ChartToolbar';
 interface MainChartProps {
   categories: number[];
   values: (number | null)[];
+  chapterLists: (number[] | null)[];
   globalMax: number;
   yScale: YScale;
   mode: ChartMode;
@@ -27,6 +28,7 @@ interface MainChartProps {
 export function MainChart({
   categories,
   values,
+  chapterLists,
   globalMax,
   yScale,
   mode,
@@ -84,13 +86,14 @@ export function MainChart({
       buildMainChartOption({
         categories,
         values,
+        chapterLists,
         globalMax,
         yScale,
         zoomPct: zoomRef.current,
         labelInterval,
         reduceMotion,
       }),
-    [categories, values, globalMax, yScale, labelInterval, reduceMotion],
+    [categories, values, chapterLists, globalMax, yScale, labelInterval, reduceMotion],
   );
 
   useEffect(() => {

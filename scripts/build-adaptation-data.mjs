@@ -15,6 +15,7 @@
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
+import { episodeScores } from './weighted-equivalents.mjs';
 
 const SOURCE = 'https://api.api-onepiece.com/v2/episodes/en';
 const OUTPUT = resolve('src/data/adaptation.json');
@@ -114,20 +115,19 @@ async function main() {
     }
   }
 
-  // Two passes: reverse mapping, then scores. O(A) in episode-chapter associations.
+  // Two passes over the chapter frequency only: O(A) in associations. The
+  // reverse mapping above is kept for validation, never for the scores.
+  const { frequency, scores } = episodeScores(
+    [...byEpisode.values()].map((entry) => entry.chapters),
+  );
+
   const episodes = [...byEpisode.values()]
-    .map((entry) => {
-      let equivalents = 0;
-      for (const chapter of entry.chapters) {
-        equivalents += 1 / chapterToEpisodes.get(chapter).size;
-      }
-      return {
-        episode: entry.episode,
-        rawChapter: entry.rawChapter,
-        chapters: entry.chapters,
-        equivalents: Number(equivalents.toFixed(6)),
-      };
-    })
+    .map((entry, index) => ({
+      episode: entry.episode,
+      rawChapter: entry.rawChapter,
+      chapters: entry.chapters,
+      equivalents: Number(scores[index].toFixed(6)),
+    }))
     .sort((a, b) => a.episode - b.episode);
 
   // Validation.
@@ -204,6 +204,13 @@ async function main() {
     episodes[0] ?? { equivalents: 0, episode: 0 },
   );
 
+  // The frequency map is kept alongside the scores so the weighting can be
+  // audited without the source response.
+  const chapterFrequency = {};
+  for (const chapter of [...frequency.keys()].sort((a, b) => a - b)) {
+    chapterFrequency[chapter] = frequency.get(chapter);
+  }
+
   if (problems.length > 0) {
     throw new Error(`Validation failed:\n  - ${problems.slice(0, 20).join('\n  - ')}`);
   }
@@ -220,6 +227,7 @@ async function main() {
     distinctChapters: chapterToEpisodes.size,
     totalEquivalents: Number(totalEquivalents.toFixed(6)),
     chapterRange: { min: minChapter, max: maxChapter },
+    chapterFrequency,
     dedupedChapterTokens: duplicateChapterTokens,
     invalidChapterTokens,
     missingEpisodes,

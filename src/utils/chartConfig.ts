@@ -84,10 +84,15 @@ function tooltipCard(options: {
   value: string;
   unit: string;
   footnote?: string;
+  notes?: string[];
 }): string {
   const footnote = options.footnote
     ? `<span class="chart-tooltip__footnote">${options.footnote}</span>`
     : '';
+  const notes = (options.notes ?? [])
+    .filter(Boolean)
+    .map((note) => `<span class="chart-tooltip__footnote">${note}</span>`)
+    .join('');
 
   return `
     <div class="chart-tooltip__card">
@@ -96,6 +101,7 @@ function tooltipCard(options: {
       <span class="chart-tooltip__rule" aria-hidden="true"></span>
       <span class="chart-tooltip__metric"><strong>${options.value}</strong><span>${options.unit}</span></span>
       ${footnote}
+      ${notes}
     </div>
   `;
 }
@@ -103,6 +109,8 @@ function tooltipCard(options: {
 export interface MainChartInput {
   categories: number[];
   values: (number | null)[];
+  /** The actual manga chapters per episode, aligned with `categories`. */
+  chapterLists: (number[] | null)[];
   globalMax: number;
   yScale: YScale;
   zoomPct: [number, number];
@@ -111,7 +119,8 @@ export interface MainChartInput {
 }
 
 export function buildMainChartOption(input: MainChartInput): EChartsOption {
-  const { categories, values, globalMax, yScale, zoomPct, labelInterval, reduceMotion } = input;
+  const { categories, values, chapterLists, globalMax, yScale, zoomPct, labelInterval, reduceMotion } =
+    input;
 
   return {
     animation: !reduceMotion,
@@ -119,7 +128,7 @@ export function buildMainChartOption(input: MainChartInput): EChartsOption {
     animationEasing: 'cubicOut',
     backgroundColor: 'transparent',
     textStyle: { fontFamily: SANS_FONT },
-    grid: { left: 54, right: 18, top: 24, bottom: 46, containLabel: false },
+    grid: { left: 54, right: 18, top: 44, bottom: 46, containLabel: false },
     tooltip: {
       trigger: 'axis',
       confine: true,
@@ -141,11 +150,18 @@ export function buildMainChartOption(input: MainChartInput): EChartsOption {
         const episode = Number(item.name);
         if (!Number.isFinite(chapters) || !Number.isFinite(episode)) return '';
 
+        const index = Number(item.dataIndex);
+        const chapterList = chapterLists[index] ?? [];
+
         return tooltipCard({
           eyebrow: 'Episode',
           heading: formatInt(episode),
           value: formatEquivalent(chapters),
           unit: 'chapter-equivalents',
+          notes: [
+            `Raw count: ${formatInt(chapterList.length)} distinct ${chapterList.length === 1 ? 'chapter' : 'chapters'}`,
+            `Manga chapters: ${chapterList.length > 0 ? chapterList.map((chapter) => formatInt(chapter)).join(', ') : 'none'}`,
+          ],
         });
       },
     },
@@ -179,6 +195,15 @@ export function buildMainChartOption(input: MainChartInput): EChartsOption {
     },
     yAxis: {
       type: 'value',
+      name: 'Chapter-equivalent content',
+      nameLocation: 'end',
+      nameGap: 18,
+      nameTextStyle: {
+        color: palette.textMuted,
+        fontFamily: MONO_FONT,
+        fontSize: 10,
+        align: 'left',
+      },
       min: 0,
       // Half-chapter steps: the scores are fractions, so integer ticks would hide them.
       max: yScale === 'zero' ? Math.ceil(globalMax * 2) / 2 : undefined,

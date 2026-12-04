@@ -19,12 +19,16 @@ export function ChartSection({ model }: ChartSectionProps) {
   const { dataset, stats } = model;
   const { categories, episodeMin, episodeMax } = dataset;
 
-  const values = useMemo(() => {
-    const byEpisode = new Map<number, number>();
+  const { values, chapterLists } = useMemo(() => {
+    const byEpisode = new Map<number, { equivalents: number; chapters: number[] }>();
     for (const record of dataset.records) {
-      byEpisode.set(record.episode, record.equivalents);
+      byEpisode.set(record.episode, record);
     }
-    return categories.map((episode) => byEpisode.get(episode) ?? null);
+
+    return {
+      values: categories.map((episode) => byEpisode.get(episode)?.equivalents ?? null),
+      chapterLists: categories.map((episode) => byEpisode.get(episode)?.chapters ?? null),
+    };
   }, [dataset, categories]);
 
   const defaultRange = useMemo(
@@ -213,6 +217,7 @@ export function ChartSection({ model }: ChartSectionProps) {
           <MainChart
             categories={categories}
             values={values}
+            chapterLists={chapterLists}
             globalMax={stats.max}
             yScale={yScale}
             mode={mode}

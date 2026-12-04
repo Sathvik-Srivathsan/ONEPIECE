@@ -20,5 +20,8 @@ Thumbs.db
 # Logs
 *.log
 
+# Local notes (not published)
+prompt.txt
+
 # Freebuff workspace metadata
 .freebuff/

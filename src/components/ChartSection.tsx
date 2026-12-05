@@ -13,9 +13,11 @@ const near = (a: [number, number], b: [number, number]) =>
 
 interface ChartSectionProps {
   model: ArchiveModel;
+  /** Reports the episode pointed at in the chart, for the table below. */
+  onHoverEpisode: (episode: number) => void;
 }
 
-export function ChartSection({ model }: ChartSectionProps) {
+export function ChartSection({ model, onHoverEpisode }: ChartSectionProps) {
   const { dataset, stats } = model;
   const { categories, episodeMin, episodeMax } = dataset;
 
@@ -252,6 +254,7 @@ export function ChartSection({ model }: ChartSectionProps) {
             zoom={mainZoom}
             onZoom={handleMainZoom}
             onFullSeries={handleFullSeries}
+            onHoverEpisode={onHoverEpisode}
           />
 
           <div className="navigator">

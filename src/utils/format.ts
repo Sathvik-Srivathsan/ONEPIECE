@@ -23,6 +23,22 @@ export function formatPercent(value: number): string {
   return Number.isFinite(value) ? percentFormatter.format(value) : '—';
 }
 
+const airDateFormatter = new Intl.DateTimeFormat('en-US', {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** A source air date (YYYY-MM-DD) read in UTC so no time zone shifts the day. */
+export function formatAirDate(value: string | null): string {
+  if (!value) return '—';
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return '—';
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  return Number.isNaN(date.getTime()) ? '—' : airDateFormatter.format(date);
+}
+
 export function formatIndex(value: number): string {
   return String(value).padStart(2, '0');
 }

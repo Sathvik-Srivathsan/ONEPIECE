@@ -24,6 +24,8 @@ interface MainChartProps {
   zoom: ZoomCommand;
   onZoom: (pct: [number, number]) => void;
   onFullSeries: () => void;
+  /** The episode under the cursor in the chart, for the table further down. */
+  onHoverEpisode: (episode: number) => void;
 }
 
 export function MainChart({
@@ -38,6 +40,7 @@ export function MainChart({
   zoom,
   onZoom,
   onFullSeries,
+  onHoverEpisode,
 }: MainChartProps) {
   const chartRef = useRef<ReactECharts>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -45,6 +48,7 @@ export function MainChart({
   const widthRef = useRef(0);
   const readyRef = useRef(false);
   const onZoomRef = useRef(onZoom);
+  const onHoverEpisodeRef = useRef(onHoverEpisode);
   const reduceMotion = useReducedMotion();
 
   const [pct, setPct] = useState<[number, number]>(zoom.pct);
@@ -53,6 +57,7 @@ export function MainChart({
   );
 
   onZoomRef.current = onZoom;
+  onHoverEpisodeRef.current = onHoverEpisode;
 
   const syncLabelInterval = useCallback(
     (target: [number, number], width: number) => {
@@ -142,7 +147,34 @@ export function MainChart({
     [syncLabelInterval],
   );
 
-  const events = useMemo(() => ({ dataZoom: handleDataZoom }), [handleDataZoom]);
+  const handleAxisPointer = useCallback(
+    (event: any) => {
+      const info = Array.isArray(event?.axesInfo) ? event.axesInfo[0] : null;
+      const episode = Number(info?.value);
+      if (!Number.isFinite(episode)) return;
+      onHoverEpisodeRef.current(episode);
+    },
+    [],
+  );
+
+  const handleSeriesHover = useCallback(
+    (event: any) => {
+      const index = Number(event?.dataIndex);
+      if (!Number.isFinite(index) || index < 0) return;
+      const episode = categories[index];
+      if (typeof episode === 'number') onHoverEpisodeRef.current(episode);
+    },
+    [categories],
+  );
+
+  const events = useMemo(
+    () => ({
+      dataZoom: handleDataZoom,
+      updateAxisPointer: handleAxisPointer,
+      mouseover: handleSeriesHover,
+    }),
+    [handleDataZoom, handleAxisPointer, handleSeriesHover],
+  );
 
   const episodeCount = categories.length;
   const minSpan = episodeCount > 1 ? Math.min(100, (10 / (episodeCount - 1)) * 100) : 100;

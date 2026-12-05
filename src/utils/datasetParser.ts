@@ -18,6 +18,8 @@ interface RawEpisode {
   rawChapter?: unknown;
   chapters?: unknown;
   equivalents?: unknown;
+  title?: unknown;
+  airDate?: unknown;
 }
 
 interface RawPayload {
@@ -78,6 +80,11 @@ export function buildDataset(payload: unknown, fallbackLabel: string): Dataset {
     const episode = asPositiveInt(item.episode);
     const chapters = asChapterList(item.chapters);
     const equivalents = typeof item.equivalents === 'number' ? item.equivalents : NaN;
+    const title = typeof item.title === 'string' ? item.title.trim() : '';
+    const airDate =
+      typeof item.airDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.airDate)
+        ? item.airDate
+        : null;
 
     if (episode === null) {
       rejected.push({
@@ -126,7 +133,16 @@ export function buildDataset(payload: unknown, fallbackLabel: string): Dataset {
       return;
     }
 
-    const record: EpisodeRecord = { episode, equivalents, chapters, rawEpisode, rawChapter, row };
+    const record: EpisodeRecord = {
+      episode,
+      equivalents,
+      chapters,
+      title,
+      airDate,
+      rawEpisode,
+      rawChapter,
+      row,
+    };
     seen.set(episode, record);
     records.push(record);
   });

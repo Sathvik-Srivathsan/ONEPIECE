@@ -102,7 +102,14 @@ async function main() {
     const tokenCount = (rawChapter.replace(CHAPTER_PREFIX, '').match(DIGITS) ?? []).length;
     duplicateChapterTokens += Math.max(0, tokenCount - chapters.length - parsed.invalid.length);
 
-    byEpisode.set(episode, { episode, rawChapter, chapters });
+    // The title and first air date come from the same source row, so the table
+    // can show them without a second request. An unreadable date stays empty,
+    // never guessed at.
+    const title = typeof row.title === 'string' ? row.title.trim() : '';
+    const rawRelease = typeof row.release_date === 'string' ? row.release_date.trim() : '';
+    const airDate = /^\d{4}-\d{2}-\d{2}$/.test(rawRelease) ? rawRelease : '';
+
+    byEpisode.set(episode, { episode, rawChapter, chapters, title, airDate });
   }
 
   // Reverse mapping: chapter -> distinct episodes that adapt it.
@@ -127,6 +134,8 @@ async function main() {
       rawChapter: entry.rawChapter,
       chapters: entry.chapters,
       equivalents: Number(scores[index].toFixed(6)),
+      title: entry.title,
+      airDate: entry.airDate,
     }))
     .sort((a, b) => a.episode - b.episode);
 
@@ -199,6 +208,8 @@ async function main() {
   }
 
   const zeroEpisodes = episodes.filter((entry) => entry.chapters.length === 0).length;
+  const missingTitles = episodes.filter((entry) => entry.title === '').length;
+  const missingAirDates = episodes.filter((entry) => entry.airDate === '').length;
   const maxEntry = episodes.reduce(
     (top, entry) => (entry.equivalents > top.equivalents ? entry : top),
     episodes[0] ?? { equivalents: 0, episode: 0 },
@@ -248,6 +259,8 @@ async function main() {
   console.log(`  duplicate tokens    ${duplicateChapterTokens}`);
   console.log(`  invalid tokens      ${invalidChapterTokens.length}`);
   console.log(`  zero-chapter eps    ${zeroEpisodes}`);
+  console.log(`  missing titles      ${missingTitles}`);
+  console.log(`  missing air dates   ${missingAirDates}`);
   console.log(`  missing episodes    ${missingEpisodes.length}`);
   console.log(`  peak episode        ${maxEntry.episode} → ${maxEntry.equivalents}`);
 }

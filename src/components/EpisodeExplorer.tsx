@@ -1,6 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { EpisodeRecord } from '../types/episode';
-import { formatChapterList, formatEquivalent, formatInt } from '../utils/format';
+import {
+  formatAirDate,
+  formatChapterList,
+  formatEquivalent,
+  formatInt,
+} from '../utils/format';
 import { SectionHead } from './SectionHead';
 
 type SortKey = 'episode' | 'equivalents';
@@ -8,6 +13,8 @@ type SortDirection = 'asc' | 'desc';
 
 interface EpisodeExplorerProps {
   records: EpisodeRecord[];
+  /** The episode last hovered in the chart; its row is paged into view here. */
+  focusEpisode: number | null;
 }
 
 const PER_PAGE = 20;
@@ -18,7 +25,7 @@ function flagFor(record: EpisodeRecord): { text: string; className: string } {
   return { text: '—', className: '' };
 }
 
-export function EpisodeExplorer({ records }: EpisodeExplorerProps) {
+export function EpisodeExplorer({ records, focusEpisode }: EpisodeExplorerProps) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<{ key: SortKey; direction: SortDirection }>({
     key: 'episode',
@@ -49,6 +56,23 @@ export function EpisodeExplorer({ records }: EpisodeExplorerProps) {
   useEffect(() => {
     setPage(1);
   }, [query, sort]);
+
+  // Hovering a point in the chart pages this table to that episode once, so the
+  // row it highlights is on screen when the reader scrolls down to it.
+  const focusIndex = useMemo(
+    () =>
+      focusEpisode === null
+        ? -1
+        : sorted.findIndex((record) => record.episode === focusEpisode),
+    [focusEpisode, sorted],
+  );
+  const lastFocus = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (focusEpisode === null || focusEpisode === lastFocus.current) return;
+    lastFocus.current = focusEpisode;
+    if (focusIndex >= 0) setPage(Math.floor(focusIndex / PER_PAGE) + 1);
+  }, [focusEpisode, focusIndex]);
 
   const pageCount = Math.max(1, Math.ceil(sorted.length / PER_PAGE));
   const currentPage = Math.min(page, pageCount);
@@ -86,7 +110,7 @@ export function EpisodeExplorer({ records }: EpisodeExplorerProps) {
           index="04"
           label="Episode Data Explorer"
           title="Look up any single episode"
-          lede="The chart is only one way into the data. Search an episode number, sort by score, and read the exact manga chapters behind every validated record."
+          lede="The chart is only one way into the data. Search an episode number, sort by score, and read each episode's title, first air date and the exact manga chapters behind every validated record."
         />
 
         <div className="table-panel">
@@ -105,6 +129,9 @@ export function EpisodeExplorer({ records }: EpisodeExplorerProps) {
             <p className="table-panel__count">
               {formatInt(sorted.length)} {sorted.length === 1 ? 'row' : 'rows'}
               {trimmed ? ` matching “${trimmed}”` : ''}
+              {focusEpisode !== null
+                ? ` · chart hover: EP ${formatInt(focusEpisode)}`
+                : ''}
             </p>
           </div>
 
@@ -143,18 +170,21 @@ export function EpisodeExplorer({ records }: EpisodeExplorerProps) {
             <div className="table-wrap">
               <table className="episode-table">
                 <caption className="sr-only">
-                  Validated episode records with their chapter-equivalents and manga chapter numbers
+                  Validated episode records with their titles, first air dates,
+                  chapter-equivalents and manga chapter numbers
                 </caption>
                 <thead>
                   <tr>
                     <th scope="col" aria-sort={ariaSort('episode')}>
                       <button type="button" className="th-sort" onClick={() => toggleSort('episode')}>
-                        Episode number
+                        Episode
                         <span className="th-sort__icon" aria-hidden="true">
                           {iconFor('episode')}
                         </span>
                       </button>
                     </th>
+                    <th scope="col">Title</th>
+                    <th scope="col">First aired</th>
                     <th scope="col" aria-sort={ariaSort('equivalents')}>
                       <button
                         type="button"
@@ -177,10 +207,21 @@ export function EpisodeExplorer({ records }: EpisodeExplorerProps) {
                   {rows.map((record) => {
                     const flag = flagFor(record);
                     const isMatch = Boolean(digits) && String(record.episode) === digits;
+                    const isFocus = focusEpisode === record.episode;
+                    const className = [
+                      isMatch ? 'is-match' : '',
+                      isFocus ? 'is-focus' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ');
 
                     return (
-                      <tr key={record.episode} className={isMatch ? 'is-match' : undefined}>
+                      <tr key={record.episode} className={className || undefined}>
                         <td className="cell-episode">{formatInt(record.episode)}</td>
+                        <td className="cell-title" title={record.title || undefined}>
+                          {record.title || '—'}
+                        </td>
+                        <td className="cell-air">{formatAirDate(record.airDate)}</td>
                         <td className="cell-chapters">{formatEquivalent(record.equivalents)}</td>
                         <td className="cell-chapter-list">{formatChapterList(record.chapters)}</td>
                         <td className="cell-flag">

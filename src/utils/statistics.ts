@@ -79,6 +79,14 @@ function inBin(value: number, bin: Omit<DistributionBin, 'count'>): boolean {
   return value > bin.min && value <= bin.max;
 }
 
+/** The validated records inside each bin, aligned with `bins`. */
+export function buildBinEpisodes(
+  records: EpisodeRecord[],
+  bins: DistributionBin[],
+): EpisodeRecord[][] {
+  return bins.map((bin) => records.filter((record) => inBin(record.equivalents, bin)));
+}
+
 export function buildDistribution(records: EpisodeRecord[]): DistributionBin[] {
   return BIN_DEFINITIONS.map((bin) => ({
     ...bin,

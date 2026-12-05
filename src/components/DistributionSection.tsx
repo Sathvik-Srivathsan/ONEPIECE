@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { ArchiveModel } from '../types/episode';
 import { buildDistributionOption } from '../utils/chartConfig';
 import { formatInt } from '../utils/format';
+import { buildBinEpisodes } from '../utils/statistics';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { SectionHead } from './SectionHead';
 
@@ -14,14 +15,18 @@ export function DistributionSection({ model }: DistributionSectionProps) {
   const { bins, insights, dataset } = model;
   const reduceMotion = useReducedMotion();
   const total = dataset.records.length;
+  const binEpisodes = useMemo(
+    () => buildBinEpisodes(dataset.records, bins),
+    [dataset.records, bins],
+  );
 
   const chartRef = useRef<ReactECharts>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const readyRef = useRef(false);
 
   const option = useMemo(
-    () => buildDistributionOption({ bins, total, reduceMotion }),
-    [bins, total, reduceMotion],
+    () => buildDistributionOption({ bins, binEpisodes, total, reduceMotion }),
+    [bins, binEpisodes, total, reduceMotion],
   );
 
   useEffect(() => {

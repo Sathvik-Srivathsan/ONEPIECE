@@ -7,6 +7,10 @@ export interface EpisodeRecord {
   equivalents: number;
   /** The actual manga chapters this episode adapts, unique and ascending. */
   chapters: number[];
+  /** The episode's full title from the source, or '' when it could not be read. */
+  title: string;
+  /** First air date as YYYY-MM-DD from the source, or null when unavailable. */
+  airDate: string | null;
   rawEpisode: string;
   rawChapter: string;
   row: number;

@@ -1,6 +1,6 @@
 import type { EChartsOption } from 'echarts';
 import type { ChartType, YScale } from '../types/episode';
-import { formatEquivalent, formatInt, formatPercent } from './format';
+import { formatChapterList, formatEquivalent, formatInt, formatPercent } from './format';
 
 export const palette = {
   bgPrimary: '#10171B',
@@ -150,9 +150,15 @@ export function buildMainChartOption(input: MainChartInput): EChartsOption {
           symbolSize: 4,
           lineStyle: { color: palette.accent, width: 1.8 },
           itemStyle: { color: palette.accent },
+          // Hovering emphasises only the one point under the cursor: with no
+          // emphasis.lineStyle the whole series line never recolours.
           emphasis: {
-            lineStyle: { color: palette.gold, width: 2.4 },
-            itemStyle: { color: palette.gold },
+            scale: false,
+            itemStyle: {
+              color: palette.gold,
+              borderColor: palette.bgPrimary,
+              borderWidth: 2,
+            },
           },
           animationDuration: 650,
         }
@@ -456,12 +462,14 @@ export function buildFeatureChartOption(input: FeatureChartInput): EChartsOption
 
 export interface DistributionInput {
   bins: { label: string; count: number; min: number; max: number | null }[];
+  /** The validated episodes inside each bin, aligned with `bins`. */
+  binEpisodes: { episode: number; chapters: number[] }[][];
   total: number;
   reduceMotion: boolean;
 }
 
 export function buildDistributionOption(input: DistributionInput): EChartsOption {
-  const { bins, total, reduceMotion } = input;
+  const { bins, binEpisodes, total, reduceMotion } = input;
 
   const rangeLabel = (index: number): string => {
     const bin = bins[index];
@@ -491,11 +499,28 @@ export function buildDistributionOption(input: DistributionInput): EChartsOption
         const bin = bins[index];
         if (!bin) return '';
 
+        // A bin holds many episodes, so the chapters are shown for the first few
+        // in that bin and the rest are counted, never invented.
+        const episodes = binEpisodes[index] ?? [];
+        const sample = episodes.slice(0, 3);
+        const notes = sample.map(
+          (record) =>
+            `EP ${formatInt(record.episode)} → ${
+              record.chapters.length === 0
+                ? 'no manga chapters'
+                : `ch. ${formatChapterList(record.chapters)}`
+            }`,
+        );
+        if (episodes.length > sample.length) {
+          notes.push(`+${formatInt(episodes.length - sample.length)} more episodes in this bin`);
+        }
+
         return tooltipCard({
           eyebrow: rangeLabel(index),
           heading: `${formatInt(bin.count)} ${bin.count === 1 ? 'episode' : 'episodes'}`,
           value: formatPercent(total > 0 ? bin.count / total : 0),
           unit: 'of validated episodes',
+          notes,
         });
       },
     },

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useEpisodeData } from '../hooks/useEpisodeData';
 import { ChartSection } from '../components/ChartSection';
 import { DistributionSection } from '../components/DistributionSection';
@@ -10,6 +11,8 @@ import { formatInt } from '../utils/format';
 
 export function AdaptationPage() {
   const { state, retry } = useEpisodeData();
+  // Hovering a chart point sets the episode the table at the end highlights.
+  const [focusEpisode, setFocusEpisode] = useState<number | null>(null);
 
   if (state.status === 'loading') {
     return (
@@ -62,9 +65,9 @@ export function AdaptationPage() {
     >
       <Hero dataset={dataset} stats={stats} />
       <StatsSection model={model} />
-      <ChartSection model={model} />
+      <ChartSection model={model} onHoverEpisode={setFocusEpisode} />
       <DistributionSection model={model} />
-      <EpisodeExplorer records={dataset.records} />
+      <EpisodeExplorer records={dataset.records} focusEpisode={focusEpisode} />
     </PageFrame>
   );
 }
